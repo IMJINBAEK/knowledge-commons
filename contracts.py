@@ -30,6 +30,7 @@ class Scope(Strict):
 
 
 class Start(Scope):
+    include_pending: bool=False
     question: str=Field("",max_length=1200)
     root: Ref|None=None
     mode: Mode="reuse"
@@ -47,6 +48,20 @@ class Start(Scope):
 
 class More(Scope):
     ref: Ref
+
+
+class Reason(Strict):
+    reason: str=Field(min_length=5,max_length=500)
+
+
+class Decision(Reason):
+    action: Literal["reviewed","hidden","pending","dismiss"]
+
+
+class ConnectionProposal(Reason):
+    subject: Ref
+    target: Ref
+    link: Literal["supports","contradicts","qualifies","derived_from","addresses","alternative","duplicate_candidate"]
 
 
 class Addition(Strict):

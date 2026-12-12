@@ -1,5 +1,19 @@
 :root{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:#202f31;background:#f8faf9;font-size:15px;letter-spacing:-.025em;--ink:#172e2d;--teal:#087664;--line:#dfe7e4;--muted:#637575;--pale:#e6f5ef}
 *{box-sizing:border-box}
+.accountBox{width:min(420px,94vw);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 12px 70px #10393822}
+.accountBox::backdrop{background:#0c252555}
+.accountBox form,.accountBox label:not(.agree),.formStack{display:grid;gap:14px}
+.accountBox label:not(.agree){gap:6px}
+.accountBox input:not([type=checkbox]),.formStack textarea{width:100%;font-weight:400}
+.accountBox code{overflow-wrap:anywhere}
+.accountBox button{justify-content:center}
+.formStack{margin:15px 0}
+.formStack textarea{min-height:84px;resize:vertical}
+.formStack .line{padding:10px}
+.scopeNote{margin:0 0 10px;font-size:14px;color:#476762;line-height:1.6}
+.scopeNote .agree{margin:8px 0 0}
+header button.accountButton{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:135px;padding:7px 11px;color:var(--teal)}
+@media(max-width:540px){.main header .status{display:none}.main header button.accountButton{margin-left:auto;max-width:100px}.main .line{gap:7px}.main .edge small{width:100%}}
 button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
 button,a,summary,select{cursor:pointer}
 a{color:var(--teal);text-decoration:none;overflow-wrap:anywhere}

@@ -14,7 +14,7 @@ def lineage(db,run):
             SELECT %s::text
             UNION
             SELECT r.run FROM studies_used u JOIN inputs i ON i.run=u.id AND i.cited
-            JOIN revisions r ON r.ref=i.ref
+            JOIN knowledge r ON r.ref=i.ref
         )
         SELECT id FROM studies_used ORDER BY id LIMIT 101
     """,(run,)).fetchall()
@@ -103,15 +103,12 @@ def publish(db,owner,result):
     db.execute("UPDATE inputs SET cited=true WHERE run=%s AND ref=ANY(%s)",(result.run,list(refs)))
     db.execute("""UPDATE studies SET published=now(),method=%s,ai=%s,draft=NULL WHERE id=%s""",
                (result.method,result.ai,result.run))
-    changes=[]
     for item in result.additions:
         row=item.model_dump()
         for key in ("subject","target","source"):
             row[key]=ids.get(row[key],row[key])
         ref=ids[item.key]
         insert(db,owner,result.run,row,ref)
-        if row["target"] and row["kind"]!="proposal":
-            changes.append((row["target"],ref))
         if row["kind"] in ("relation","proposal"):
             continue
         # Similarity is only a review hint. Never silently merge two assertions.
@@ -127,8 +124,6 @@ def publish(db,owner,result):
             insert(db,owner,result.run,dict(kind="relation",subject=ref,target=match["ref"],
                 title="동일성 검토 후보",body="표제 또는 URL 유사. 원천과 적용 조건을 확인하세요.",
                 link="duplicate_candidate"),token_hex(8)+"@1")
-    for base,cause in changes:
-        impact(db,base,cause,result.run,"review_suggested")
     return list(ids.values())
 
 
@@ -154,21 +149,24 @@ def accept(db,owner,ref):
 
 def detail(db,owner,ref):
     data=obj(db,ref)
-    links=neighbors(db,ref,cap=81)
+    links=neighbors(db,ref,cap=81,include_pending=True)
     others={r for edge in links[:80] for r in (edge["a"],edge["b"],edge["via"])}-{ref}
-    nodes=db.execute("SELECT ref,kind,title FROM knowledge WHERE ref=ANY(%s)",(list(others),)).fetchall()
-    versions=db.execute("SELECT ref FROM revisions WHERE id=%s ORDER BY version DESC",(data["id"],)).fetchall()
+    nodes=db.execute("SELECT ref,kind,title,review FROM knowledge WHERE ref=ANY(%s)",(list(others),)).fetchall()
+    versions=db.execute("SELECT ref FROM knowledge WHERE id=%s ORDER BY version DESC",(data["id"],)).fetchall()
     can_accept=False
     if data["kind"]=="proposal":
         can_accept=bool(db.execute("""SELECT 1 FROM objects o JOIN revisions r ON o.id=r.id
           WHERE r.ref=%s AND o.author=%s AND o.current_version=r.version""",(data["target"],owner)).fetchone())
     origin=db.execute("SELECT id,mode,action,method,ai,published FROM studies WHERE id=%s",
                       (data["run"],)).fetchone()
-    origin["inputs"]=db.execute("SELECT ref,cited FROM inputs WHERE run=%s ORDER BY ref",(data["run"],)).fetchall()
+    origin["inputs"]=db.execute("""SELECT ref,cited FROM inputs JOIN knowledge USING(ref)
+        WHERE inputs.run=%s ORDER BY ref""",(data["run"],)).fetchall()
     origin["lineage"]=lineage(db,data["run"])
-    origin["impacts"]=db.execute("SELECT cause,state FROM impacts WHERE run=%s",(data["run"],)).fetchall()
+    origin["impacts"]=db.execute("SELECT cause,state FROM visible_impacts WHERE run=%s",(data["run"],)).fetchall()
+    origin["review_reason"]=db.execute("""SELECT reason FROM review_log WHERE ref=%s
+        AND action='reviewed' ORDER BY id DESC LIMIT 1""",(ref,)).fetchone() if data["review"]=="reviewed" else None
     # Study roots are private. Only the owner sees comparisons across their blind studies.
-    comparisons=db.execute("""SELECT s.id,s.mode,k.ref,k.title,k.kind FROM studies s
+    comparisons=db.execute("""SELECT s.id,s.mode,k.ref,k.title,k.kind,k.review FROM studies s
         JOIN knowledge k ON k.run=s.id WHERE s.owner=%s AND s.published IS NOT NULL
         AND s.root=%s ORDER BY s.published DESC LIMIT 60""",(owner,ref)).fetchall()
     return dict(item=data,versions=versions,edges=links[:80],neighbors=nodes,has_more=len(links)>80,
