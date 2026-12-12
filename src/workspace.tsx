@@ -54,7 +54,7 @@ function StudyView({home,initial,refresh}:{home:Home;initial:Study;refresh:()=>v
  <h1 className="question">{r.question||r.objects[0]?.title||'연구 기록'}</h1>
  {s.settings.root&&<a href={'#object/'+s.settings.root}>원래 자료와 내 연구 비교 <ExternalLink size={14}/></a>}
  {s.impacts.map(x=><div className="notice" key={x.cause}>{x.state==='stale'?'연구에 쓰인 자료가 수정되었어요.':'새 근거가 있어요. 결과를 재검토하세요.'} <a href={'#object/'+x.cause}>변경 확인</a></div>)}
- {s.published?<><h2>기여한 지식</h2><div className="panel rows">{s.outputs.map(i=><RecordLine key={i.ref} row={i}/>)}</div><p>각 기록에서 증거를 추가하거나 검증과 반박을 이어갈 수 있어요.</p></>:<>
+ {s.published?<><h2>기여한 지식</h2><div className="panel rows">{s.outputs.map(i=><RecordLine key={i.ref} row={i}/>)}</div><p>새 기록은 미검토 상태로 공개돼요. 각 기록을 열어 다른 자료를 연결하거나 반론을 이어갈 수 있어요.</p></>:<>
  <section className="panel pad step">
  <div className="between"><h3><span className="number">1</span>{r.part===1?'내 AI에 질문하기':'같은 대화에 추가 자료 보내기'}</h3><CopyButton value={s.prompt} label="프롬프트 복사"/></div>
  <p>{r.mode==='independent'?'기존 결론을 제외했어요. 새 대화에 붙여넣어 조사하세요.':'내용을 확인한 후 ChatGPT, Claude, Gemini 등 사용 중인 AI에 붙여넣으세요.'}</p>
@@ -78,8 +78,9 @@ function StudyView({home,initial,refresh}:{home:Home;initial:Study;refresh:()=>v
  <button className="primary" disabled={busy} onClick={commit}>다음 프롬프트 만들기 <ArrowRight/></button></>:<>
  {draft.additions.map(x=><div className="preview" key={x.key}><div className="between"><strong>{labels[x.kind]} · {x.title}</strong><button className="plain" onClick={()=>remove(x.key)}>제외</button></div><p className="copy">{x.body}</p><small>{[x.key,x.url,x.locator,x.source,x.subject,labels[x.link],x.target].filter(Boolean).join(' · ')}</small></div>)}
  <p>형식과 참조만 검사했어요. 사실과 인용을 직접 확인하세요. 제외하거나 수정하면 다시 검사해야 합니다.</p>
+ {!home.account&&<p className="reason">로그인 후 공개할 수 있어요. 로그인할 때 비회원 연구 옮기기를 선택하면 이 초안을 이어갈 수 있습니다.</p>}
  <label className="agree"><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>위 내용, 연구 방법, AI 정보, 전달·인용한 기록 ID를 공동 DB에 공유합니다.</label>
- <button disabled={!consent||busy} className="primary" onClick={commit}><ClipboardCheck/>검토한 내용 기여하기</button></>}
+ <button disabled={!home.account||!consent||busy} className="primary" onClick={commit}><ClipboardCheck/>미검토 기록으로 공개</button></>}
  </section>}
  <Notice text={msg}/>
  </>}

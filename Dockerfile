@@ -10,7 +10,7 @@ FROM python:3.14-slim
 WORKDIR /app
 COPY requirements.lock .
 RUN pip install --no-cache-dir -r requirements.lock
-COPY app.py contracts.py contributions.py local_db.py research.py storage.py ./
+COPY app.py contracts.py contributions.py local_db.py research.py storage.py security.py community.py ./
 COPY migrations ./migrations
 COPY --from=ui /build/dist ./dist
 USER 10001

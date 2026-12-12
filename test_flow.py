@@ -40,6 +40,13 @@ class Flow(unittest.TestCase):
 
         self.assertEqual(a.get("/api/home").json()["stats"]["total"],0)
         first=post(a,"research",question="가상 연구")
+        credentials=dict(username="testerA",password=secrets.token_urlsafe(20))
+        self.assertEqual(a.post("/api/publish",json=dict(schema_version=1,run=first["run"],
+           method="manual",additions=[dict(key="+1",kind="claim",title="x")])).status_code,401)
+        post(a,"register",**credentials,import_guest=True)
+        post(b,"register",username="testerB",password=secrets.token_urlsafe(20))
+        post(a,"logout")
+        post(a,"login",**credentials)
         q,s,e,claim,relation=send(a,first["run"],[
             dict(key="+q",kind="question",title="최저임금 인상의 영향"),
             dict(key="+s",kind="source",title="출처",url="https://example.org/paper"),
@@ -48,6 +55,18 @@ class Flow(unittest.TestCase):
             dict(key="+r",kind="relation",title="관련성",subject="+e",target="+c",link="supports")])
         self.assertEqual(b.get("/api/search",params={"q":"최저임근"}).json()[0]["ref"],q)
         self.assertEqual(b.get("/api/research/"+first["run"]).status_code,422)
+        self.assertNotIn(relation,post(b,"research",root=claim)["prompt"])
+        self.assertIn(relation,post(b,"research",root=claim,include_pending=True)["prompt"])
+        review=dict(action="reviewed",reason="원문과 대조하고 범위 검토")
+        self.assertEqual(b.post("/api/objects/"+claim+"/review",json=review).status_code,403)
+        from storage import connection
+        with connection() as db:
+            db.execute("UPDATE members SET moderator=true")
+        self.assertEqual(a.post("/api/objects/"+claim+"/review",json=review).status_code,403)
+        for ref in [q,s,e,claim]:
+            post(b,"objects/"+ref+"/review",**review)
+        self.assertNotIn(relation,post(b,"research",root=claim)["prompt"])
+        post(b,"objects/"+relation+"/review",**review)
         blind=post(b,"research",root=claim,mode="independent",question="고용 변화?")
         self.assertNotIn("기존결론",blind["prompt"])
         self.assertNotIn(claim,blind["prompt"])
@@ -73,6 +92,8 @@ class Flow(unittest.TestCase):
         self.assertEqual(len(lineage["sources"][0]),2)
         self.assertTrue(b.get("/api/objects/"+claim).json()["comparisons"])
         self.assertEqual(b.post("/api/objects/"+proposal+"/accept").status_code,422)
+        self.assertNotIn("review_suggested",[x["state"] for x in a.get("/api/research/"+before["run"]).json()["impacts"]])
+        post(a,"objects/"+other+"/review",**review)
         self.assertIn("review_suggested",[x["state"] for x in a.get("/api/research/"+before["run"]).json()["impacts"]])
         new=post(a,"objects/"+proposal+"/accept")["ref"]
         self.assertIn("stale",[x["state"] for x in a.get("/api/research/"+before["run"]).json()["impacts"]])
@@ -85,6 +106,19 @@ class Flow(unittest.TestCase):
         headers={"Authorization":"Bearer "+token}
         self.assertEqual(a.post("/api/mcp-key",headers=headers).status_code,403)
         self.assertEqual(a.post("/api/research",headers=headers,json={"question":"분석"}).status_code,200)
+        link=post(a,"links",subject=s,target=q,link="addresses",reason="서로 관련된 문서")["ref"]
+        self.assertEqual(b.get("/api/objects/"+link).json()["item"]["review"],"pending")
+        post(b,"objects/"+link+"/report",reason="내용을 확인해주세요")
+        self.assertEqual(a.get("/api/moderation").json()[0]["ref"],link)
+        post(a,"objects/"+link+"/review",action="hidden",reason="신고 검토 후 숨김")
+        self.assertTrue(b.get("/api/objects/"+link).is_error)
+        self.assertNotIn(link,str(b.get("/api/objects/"+q).json()["edges"]))
+        self.assertEqual(b.get("/api/search",params={"q":link}).json(),[])
+        post(a,"objects/"+link+"/review",action="pending",reason="자료 복구 후 재검토")
+        self.assertEqual(b.get("/api/objects/"+link).json()["item"]["review"],"pending")
+        with connection() as db:
+            db.execute("UPDATE daily_usage SET calls=2500 WHERE scope='total'")
+        self.assertEqual(a.post("/api/research",json={"question":"quota"}).status_code,429)
 
 
 if __name__=="__main__":
