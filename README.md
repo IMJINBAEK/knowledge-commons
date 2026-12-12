@@ -1,5 +1,9 @@
 # 이음 · 공동 연구소
 
+[공개 베타 열기](https://ieum-knowledge-commons.onrender.com/) · 무료 서버가 쉬고 있으면 첫 연결에 약 1분이 걸릴 수 있다.
+
+브라우저 쿠키로 연구 기록과 초안을 구분한다. 공유한 내용은 누구나 볼 수 있으므로 개인 정보와 민감 자료는 입력하지 않는다. 아래의 로컬 실행 및 MCP 설정은 직접 설치하는 경우에 사용한다.
+
 [AGPL-3.0-only](LICENSE) · [공식 저장소](https://github.com/IMJINBAEK/knowledge-commons)
 
 변경은 PR로 제출한다. 관리자가 확인하고 main에 병합한 뒤 GitHub Actions 검사가 통과하면 연결된 Render 서비스에 배포한다. 외부 API와 유료 AI 검토는 실행하지 않는다. 무료 배포는 결제수단이 없는 Render Hobby의 Free 서비스와 Neon Free 프로젝트를 전제로 한다. 기존 PC의 데이터와 키는 배포하지 않는다.

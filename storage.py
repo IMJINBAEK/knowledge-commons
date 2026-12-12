@@ -16,10 +16,14 @@ def connection():
         schema = os.environ.get("COMMONS_SCHEMA", "public")
         db.execute(sql.SQL("SET LOCAL search_path TO {}, public").format(sql.Identifier(schema)))
         db.execute("SET LOCAL statement_timeout='8s'")
-        if os.environ.get("RENDER_EXTERNAL_HOSTNAME") and db.execute(
-            "SELECT current_setting('transaction_read_only')='on' AS blocked"
-        ).fetchone()["blocked"]:
-            raise psycopg.OperationalError("Database is read-only")
+        if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+            # Leave headroom below the free project's 1 GB storage allowance.
+            limits = db.execute("""
+                SELECT current_setting('transaction_read_only')='on' AS readonly,
+                       pg_database_size(current_database()) >= 900000000 AS full
+            """).fetchone()
+            if limits["readonly"] or limits["full"]:
+                raise psycopg.OperationalError("Database unavailable or storage guard reached")
         yield db
 
 
