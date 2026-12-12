@@ -1,0 +1,11 @@
+*
+!*.py
+!migrations/
+!migrations/*.sql
+!requirements.lock
+!src/
+!src/**
+!index.html
+!package*.json
+!tsconfig.json
+!vite.config.mjs

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ieum-knowledge-commons
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: COMMONS_DATABASE_URL
+        sync: false
