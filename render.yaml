@@ -5,7 +5,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    autoDeployTrigger: checksPass
+    autoDeployTrigger: "off"
     envVars:
       - key: COMMONS_DATABASE_URL
         sync: false

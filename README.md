@@ -6,7 +6,9 @@
 
 [AGPL-3.0-only](LICENSE) · [공식 저장소](https://github.com/IMJINBAEK/knowledge-commons)
 
-변경은 PR로 제출한다. 관리자가 확인하고 main에 병합한 뒤 GitHub Actions 검사가 통과하면 연결된 Render 서비스에 배포한다. 외부 API와 유료 AI 검토는 실행하지 않는다. 무료 배포는 결제수단이 없는 Render Hobby의 Free 서비스와 Neon Free 프로젝트를 전제로 한다. 기존 PC의 데이터와 키는 배포하지 않는다.
+변경은 PR로 제출한다. 관리자가 main에 병합하면 GitHub Actions에서 PostgreSQL 테스트와 Docker 빌드를 진행한다. 두 검사를 모두 통과한 최신 커밋만 별도 작업에서 Render에 배포 요청한다. 실제 배포 결과는 Render의 Deploys에서 확인한다. 배포 주소는 저장소의 Actions 시크릿 `RENDER_DEPLOY_HOOK_URL`에만 보관한다. PR 검사에는 이 값을 제공하지 않는다. 중복 배포를 방지하기 위해 Render 자체 자동 배포는 끈다.
+
+무료 배포는 결제수단이 없는 Render Hobby의 Free 서비스와 Neon Free 프로젝트를 전제로 한다. 기존 PC의 데이터와 키는 배포하지 않는다.
 
 사용자가 연구할 자료와 질문을 고르면 서버가 PostgreSQL에서 관련 기록을 추려 프롬프트를 만든다. 사용자는 평소 쓰는 AI에 붙여넣거나 직접 기록을 작성한다. 검토하고 동의한 내용만 이 로컬 서비스의 공동 지식에 들어간다.
 
