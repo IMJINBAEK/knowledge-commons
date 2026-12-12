@@ -29,3 +29,23 @@ jobs:
         env:
           COMMONS_DATABASE_URL: postgresql://postgres:ci-only@127.0.0.1:5432/postgres
       - run: docker build -t commons-test .
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'IMJINBAEK/knowledge-commons'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Deploy the tested main commit to Render
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is already on main. Skipping this deployment."
+            exit 0
+          fi
+          test -n "$DEPLOY_HOOK"
+          curl --fail --silent --show-error --max-time 45 --output /dev/null \
+            --request POST --url-query "ref=$GITHUB_SHA" "$DEPLOY_HOOK"
